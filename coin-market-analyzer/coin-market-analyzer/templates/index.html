@@ -1,0 +1,231 @@
+﻿<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>💰 CoinMarketAnalyzer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 40px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            opacity: 0.7;
+            margin-bottom: 50px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(18px);
+            border-radius: 22px;
+            padding: 35px;
+            margin-bottom: 35px;
+            box-shadow: 0 0 40px rgba(0,0,0,0.4);
+            transition: 0.3s ease;
+        }
+
+        .card:hover {
+            transform: scale(1.01);
+        }
+
+        .form-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        form {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input {
+            padding: 14px 20px;
+            border-radius: 14px;
+            border: none;
+            width: 320px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        button {
+            padding: 14px 22px;
+            border-radius: 14px;
+            border: none;
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s ease;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0,198,255,0.6);
+        }
+
+        .error-box {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 12px;
+            background: rgba(255, 0, 0, 0.2);
+            text-align: center;
+            font-weight: 500;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+        }
+
+        th, td {
+            padding: 16px;
+            text-align: center;
+        }
+
+        th {
+            background: rgba(255,255,255,0.15);
+            font-weight: 600;
+        }
+
+        tr {
+            transition: 0.2s ease;
+        }
+
+        tr:hover {
+            background: rgba(255,255,255,0.12);
+        }
+
+        .badge-okazja {
+            background: linear-gradient(90deg, #ff416c, #ff4b2b);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .chart-link {
+            text-decoration: none;
+            color: #00eaff;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .chart-link:hover {
+            text-shadow: 0 0 8px #00eaff;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            opacity: 0.5;
+            font-size: 13px;
+        }
+
+        @media (max-width: 768px) {
+            input {
+                width: 100%;
+            }
+
+            table {
+                font-size: 13px;
+            }
+
+            th, td {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>💰 CoinMarketAnalyzer</h1>
+    <div class="subtitle">Analiza cen monet z eBay • Wykrywanie okazji 🔥</div>
+
+    <div class="card">
+        <h2 style="text-align:center;">🔍 Dodaj monetę</h2>
+
+        <div class="form-wrapper">
+            <form method="post">
+                <input type="text" name="coin_name" placeholder="Np. Silver Eagle 1oz" required>
+                <button type="submit">➕ Dodaj</button>
+            </form>
+        </div>
+
+        {% if error %}
+            <div class="error-box">
+                {{ error }}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h2>📊 Aktualne ceny</h2>
+
+        <table>
+            <tr>
+                <th>Moneta</th>
+                <th>MIN</th>
+                <th>MAX</th>
+                <th>AVG</th>
+                <th>Status</th>
+                <th>Wykres</th>
+            </tr>
+
+            {% for r in coins %}
+            <tr>
+                <td>{{ r.coin }}</td>
+                <td>{{ "%.2f"|format(r.min_price) if r.min_price else "-" }}</td>
+                <td>{{ "%.2f"|format(r.max_price) if r.max_price else "-" }}</td>
+                <td>{{ "%.2f"|format(r.avg_price) if r.avg_price else "-" }}</td>
+                <td>
+                    {% if r in alerts %}
+                        <span class="badge-okazja">🔥 OKAZJA</span>
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td>
+                    <a class="chart-link" href="{{ url_for('plot_coin', coin_id=r.coin_id) }}">
+                        📈 Zobacz
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+
+    </div>
+
+    <div class="footer">
+        ⚡ Live eBay API • Auto aktualizacja co {{ config.ALERT_INTERVAL if config else 10 }}s
+    </div>
+
+</div>
+</body>
+</html>
