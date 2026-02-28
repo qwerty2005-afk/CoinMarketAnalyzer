@@ -1,0 +1,258 @@
+﻿{% extends "base.html" %}
+{% block content %}
+
+<div class="container mt-5">
+
+    <!-- ADD COIN -->
+    <div class="glass-card mb-4 p-4">
+        <h4 class="mb-3">Add Coin to Watchlist</h4>
+
+        <form method="POST" action="{{ url_for('add_coin') }}">
+            <div style="position: relative;">
+                <input type="text"
+                       id="coin-input"
+                       name="coin_name"
+                       placeholder="Start typing coin name..."
+                       autocomplete="off"
+                       class="form-control premium-input"
+                       required>
+                <div id="autocomplete-results" class="autocomplete-box" style="display:none;"></div>
+            </div>
+
+            <button type="submit" class="btn premium-btn mt-3">Add</button>
+        </form>
+    </div>
+
+    <!-- WATCHLIST -->
+    <div class="glass-card mb-4 p-4">
+        <h4 class="mb-3">Your Watchlist</h4>
+
+        {% if coins %}
+        {% for coin in coins %}
+        <div class="coin-row">
+            <span>{{ coin.name }}</span>
+            <button class="btn btn-sm btn-primary"
+                    onclick="loadChart('{{ coin.name }}')">
+                Wykres
+            </button>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p class="text-muted">No coins added yet.</p>
+        {% endif %}
+    </div>
+
+    <!-- PRICE CHART -->
+    <div class="glass-card p-4">
+        <h4 class="mb-3">Price Chart</h4>
+        <canvas id="priceChart" height="100"></canvas>
+    </div>
+
+</div>
+
+<!-- ========================= -->
+<!-- STYLES -->
+<!-- ========================= -->
+
+<style>
+
+    /* Glass Card */
+    .glass-card {
+        background: rgba(30, 40, 70, 0.6);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+        border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    /* Premium Input */
+    .premium-input {
+        background: rgba(15, 25, 50, 0.9);
+        border: 1px solid rgba(255,255,255,0.1);
+        color: white;
+        border-radius: 12px;
+        padding: 12px;
+    }
+
+        .premium-input:focus {
+            border-color: #4c8cff;
+            box-shadow: 0 0 15px rgba(76,140,255,0.5);
+            outline: none;
+        }
+
+    /* Button */
+    .premium-btn {
+        background: linear-gradient(135deg, #4c8cff, #6f42ff);
+        border: none;
+        border-radius: 12px;
+        padding: 10px 25px;
+        transition: 0.3s;
+    }
+
+        .premium-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(76,140,255,0.6);
+        }
+
+    /* Watchlist row */
+    .coin-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: rgba(20, 30, 60, 0.7);
+        padding: 12px 15px;
+        border-radius: 12px;
+        margin-bottom: 10px;
+        transition: 0.3s;
+    }
+
+        .coin-row:hover {
+            background: rgba(40, 60, 120, 0.4);
+        }
+
+    /* AUTOCOMPLETE */
+
+    .autocomplete-box {
+        position: absolute;
+        width: 100%;
+        background: rgba(20, 30, 60, 0.95);
+        backdrop-filter: blur(20px);
+        border-radius: 12px;
+        margin-top: 8px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+        overflow: hidden;
+        z-index: 999;
+        animation: fadeIn 0.2s ease-in-out;
+    }
+
+    .autocomplete-item {
+        padding: 12px 16px;
+        color: #e0e6ff;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+        .autocomplete-item:last-child {
+            border-bottom: none;
+        }
+
+        .autocomplete-item:hover {
+            background: rgba(80, 120, 255, 0.15);
+            transform: translateX(4px);
+            color: #ffffff;
+        }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-5px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+
+<!-- ========================= -->
+<!-- SCRIPTS -->
+<!-- ========================= -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+    const input = document.getElementById("coin-input");
+    const resultsBox = document.getElementById("autocomplete-results");
+
+    // AUTOCOMPLETE
+    input.addEventListener("input", async function () {
+
+        const query = this.value;
+
+        if (query.length < 2) {
+            resultsBox.style.display = "none";
+            return;
+        }
+
+        const response = await fetch(`/api/search-suggestions?q=${query}`);
+        const suggestions = await response.json();
+
+        resultsBox.innerHTML = "";
+
+        suggestions.forEach(item => {
+            const div = document.createElement("div");
+            div.classList.add("autocomplete-item");
+            div.textContent = item;
+
+            div.onclick = function () {
+                input.value = item;
+                resultsBox.style.display = "none";
+            };
+
+            resultsBox.appendChild(div);
+        });
+
+        resultsBox.style.display = suggestions.length ? "block" : "none";
+    });
+
+    document.addEventListener("click", function (e) {
+        if (!input.contains(e.target) && !resultsBox.contains(e.target)) {
+            resultsBox.style.display = "none";
+        }
+    });
+
+    // CHART
+
+    let chart;
+
+    async function loadChart(coinName) {
+
+        const response = await fetch(`/api/price-history/${coinName}`);
+        const data = await response.json();
+
+        const labels = data.map(d => d.date);
+        const prices = data.map(d => d.price);
+
+        const ctx = document.getElementById('priceChart').getContext('2d');
+
+        if (chart) {
+            chart.destroy();
+        }
+
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: coinName,
+                    data: prices,
+                    borderColor: '#4c8cff',
+                    backgroundColor: 'rgba(76,140,255,0.2)',
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: { color: 'white' }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: 'white' }
+                    },
+                    y: {
+                        ticks: { color: 'white' }
+                    }
+                }
+            }
+        });
+    }
+
+</script>
+
+{% endblock %}

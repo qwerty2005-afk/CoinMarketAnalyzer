@@ -1,0 +1,178 @@
+﻿<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>💰 CoinMarketAnalyzer - Historia</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 40px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            opacity: 0.7;
+            margin-bottom: 50px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(18px);
+            border-radius: 22px;
+            padding: 35px;
+            margin-bottom: 35px;
+            box-shadow: 0 0 40px rgba(0,0,0,0.4);
+        }
+
+        #plotly-div {
+            width: 100%;
+            height: 70vh;
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 14px 28px;
+            border-radius: 14px;
+            text-decoration: none;
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            color: white;
+            font-weight: 600;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            opacity: 0.5;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <h1>📊 Historia cen monety</h1>
+        <div class="subtitle">
+            Analiza średniej, minimum i aktualnej okazji 🔥
+        </div>
+
+        <div class="card">
+            <div id="plotly-div"></div>
+
+            <div style="text-align:center;">
+                <a class="back-btn" href="{{ url_for('index') }}">
+                    ⬅ Powrót do panelu
+                </a>
+            </div>
+        </div>
+
+        <div class="footer">
+            ⚡ Live eBay API • CoinMarketAnalyzer
+        </div>
+
+    </div>
+
+    <script>
+    try {
+
+        var graphs = {{ graphJSON | safe }};
+
+        if (!graphs || graphs.length === 0) {
+            document.getElementById("plotly-div").innerHTML =
+                "<h3 style='text-align:center;'>❌ Brak danych do wyświetlenia</h3>";
+        } else {
+
+            graphs.forEach(trace => {
+
+                // 🔥 Фільтрація некоректних значень
+                if (trace.y && trace.x) {
+
+                    let cleanX = [];
+                    let cleanY = [];
+
+                    for (let i = 0; i < trace.y.length; i++) {
+                        let yVal = parseFloat(trace.y[i]);
+
+                        if (!isNaN(yVal)) {
+                            cleanX.push(trace.x[i]);
+                            cleanY.push(yVal);
+                        }
+                    }
+
+                    trace.x = cleanX;
+                    trace.y = cleanY;
+                }
+
+                trace.mode = "lines";
+                trace.line = { width: 3 };
+                trace.connectgaps = false;
+
+                trace.hovertemplate =
+                    "<b>%{y:.2f} USD</b><br>%{x}<extra></extra>";
+
+                trace.hoverlabel = {
+                    bgcolor: "#1f3b4d",
+                    bordercolor: "#00c6ff",
+                    font: { color: "white" }
+                };
+            });
+
+            var layout = {
+                template: "plotly_dark",
+                hovermode: "closest",
+                margin: { t: 30, l: 60, r: 40, b: 60 },
+
+                paper_bgcolor: "rgba(0,0,0,0)",
+                plot_bgcolor: "rgba(0,0,0,0)",
+
+                font: { color: "white" },
+
+                xaxis: {
+                    type: "date",
+                    gridcolor: "rgba(255,255,255,0.05)"
+                },
+
+                yaxis: {
+                    title: "Cena (USD)",
+                    gridcolor: "rgba(255,255,255,0.05)"
+                }
+            };
+
+            Plotly.newPlot('plotly-div', graphs, layout, {
+                responsive: true,
+                displaylogo: false,
+                scrollZoom: true
+            });
+        }
+
+    } catch (err) {
+        document.getElementById("plotly-div").innerHTML =
+            "<h3 style='text-align:center;'>❌ Błąd wykresu</h3>";
+        console.error(err);
+    }
+    </script>
+
+</body>
+</html>
